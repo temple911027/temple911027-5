@@ -8,6 +8,7 @@ from werkzeug.utils import secure_filename
 import line_bot_logic
 import sheets_handler
 import drive_handler
+import duty_board
 
 # 設定圖片上傳路徑
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
@@ -20,6 +21,7 @@ if not os.path.exists(UPLOAD_FOLDER):
 def create_app():
     app = Flask(__name__)
     app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+    app.register_blueprint(duty_board.bp)
 
     @app.route("/callback", methods=['POST'])
     def callback():
