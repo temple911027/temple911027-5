@@ -38,9 +38,10 @@ def create_app():
     @app.route("/", strict_slashes=False)
     @app.route("/liff", strict_slashes=False)
     def liff_page():
-        liff_id = line_bot_logic.get_liff_id()
-        if not liff_id or "YOUR" in liff_id:
-            return "LIFF ID 尚未在 .env 檔案中設定！", 500
+        bot_settings = getattr(line_bot_logic, "settings", None)
+        liff_id = getattr(bot_settings, "LIFF_ID", None)
+        if not liff_id or "YOUR" in str(liff_id):
+            return "LIFF_ID 尚未在 Render 環境變數中設定！", 500
 
         page = request.args.get('page')
         user_id_param = request.args.get('user_id')
