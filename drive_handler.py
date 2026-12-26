@@ -20,7 +20,14 @@ SCOPES = ['https://www.googleapis.com/auth/drive']
 
 def get_drive_service():
     """建立 Google Drive 服務連線 (使用 Service Account)"""
-    creds = ServiceAccountCredentials.from_json_keyfile_name('service_account.json', SCOPES)
+    secret = '/etc/secrets/service_account.json'
+    if os.path.isfile(secret):
+        creds = ServiceAccountCredentials.from_json_keyfile_name(secret, SCOPES)
+    elif os.getenv('GOOGLE_JSON_KEY'):
+        creds = ServiceAccountCredentials.from_json_keyfile_dict(
+            json.loads(os.environ['GOOGLE_JSON_KEY']), SCOPES)
+    else:
+        creds = ServiceAccountCredentials.from_json_keyfile_name('service_account.json', SCOPES)
     return build('drive', 'v3', credentials=creds)
 
 

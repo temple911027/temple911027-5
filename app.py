@@ -9,6 +9,7 @@ import line_bot_logic
 import sheets_handler
 import drive_handler
 import duty_board
+import faq
 
 # 設定圖片上傳路徑
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
@@ -22,6 +23,7 @@ def create_app():
     app = Flask(__name__)
     app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
     app.register_blueprint(duty_board.bp)
+    app.register_blueprint(faq.bp)
 
     @app.route("/callback", methods=['POST'])
     def callback():
@@ -64,7 +66,7 @@ def create_app():
 
         template_context = {"liff_id": liff_id}
 
-        if page == 'class_info':
+        if page in ('class_info', 'class_center'):
             template_name = "class_info.html"
             try:
                 buttons = sheets_handler.get_button_config()
@@ -116,8 +118,9 @@ def create_app():
             except:
                 template_context["categories"] = []
 
-        elif page == 'class_center':
-            template_name = "class_center.html"
+        elif page == 'faq':
+            template_name = "faq.html"
+            template_context.update(faq.page_data())
 
         elif page == 'duty':
             template_name = "duty_roster.html"

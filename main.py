@@ -23,12 +23,12 @@ def init_full_application():
         "buttons": [
             # 第一排
             {"label": "了愿打卡", "action": {"type": "uri", "uri": f"{liff_base}?page=checkin"}},
-            {"label": "班程報名", "action": {"type": "uri", "uri": f"{liff_base}?page=class_center"}},
+            {"label": "常見問題解答", "action": {"type": "uri", "uri": f"{liff_base}?page=faq"}},
             # 第二排 (壇務在左，故障在右)
             {"label": "壇務佈告欄", "action": {"type": "uri", "uri": f"{liff_base}?page=duty"}},
             {"label": "故障申報", "action": {"type": "uri", "uri": f"{liff_base}?page=fix"}},
             # 第三排
-            {"label": "班程資訊", "action": {"type": "uri", "uri": f"{liff_base}?page=class_info"}},
+            {"label": "班程資訊報名", "action": {"type": "uri", "uri": f"{liff_base}?page=class_info"}},
             {"label": "個人設定", "action": {"type": "uri", "uri": f"{liff_base}?page=settings"}}
         ]
     }

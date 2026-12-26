@@ -24,10 +24,10 @@ BADGE_COLOR = (255, 250, 236)
 # 字碼來自專案內的 Font Awesome Solid 字型。
 ICON_MAPPING = {
     "了愿打卡": "\uf058",       # circle-check
-    "班程報名": "\uf271",       # calendar-plus
+    "常見問題解答": "\uf059",       # circle-question
     "壇務佈告欄": "\uf0a1",     # bullhorn
     "故障申報": "\uf0ad",       # wrench
-    "班程資訊": "\uf073",       # calendar-days
+    "班程資訊報名": "\uf073",       # calendar-days
     "個人設定": "\uf4fe",       # user-gear
 }
 
