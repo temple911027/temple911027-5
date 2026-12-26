@@ -189,7 +189,7 @@
 
     </div>
 
-    <!-- 報名 Modal（已移除素食字樣，改為是否用餐） -->
+    <!-- 報名 Modal（午餐 / 晚餐對齊表頭） -->
     <div id="signup-modal" class="fixed inset-0 bg-black/50 hidden flex justify-center items-center z-50 px-4" onclick="closeModal('signup-modal')">
         <div class="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl text-center" onclick="event.stopPropagation()">
             <h3 id="signup-title" class="text-lg font-bold mb-1"></h3>
@@ -197,13 +197,23 @@
             <p class="text-xs text-stone-500 bg-[#fdfbf7] border border-[#efe6d5] rounded-lg p-2.5 mb-3">
                 系統將自動帶入您的個資（姓名/電話）
             </p>
-            <div class="text-left mb-3">
-                <label for="signup-meal" class="block text-sm font-bold mb-1">是否用餐</label>
-                <select id="signup-meal"
-                        class="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white focus:outline-none focus:border-[#d4b475]">
-                    <option value="是">是</option>
-                    <option value="否">否</option>
-                </select>
+            <div class="grid grid-cols-2 gap-3 text-left mb-3">
+                <div>
+                    <label for="signup-lunch" class="block text-sm font-bold mb-1">午餐</label>
+                    <select id="signup-lunch"
+                            class="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white focus:outline-none focus:border-[#d4b475]">
+                        <option value="是">是</option>
+                        <option value="否">否</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="signup-dinner" class="block text-sm font-bold mb-1">晚餐</label>
+                    <select id="signup-dinner"
+                            class="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white focus:outline-none focus:border-[#d4b475]">
+                        <option value="是">是</option>
+                        <option value="否">否</option>
+                    </select>
+                </div>
             </div>
             <input type="text" id="signup-note" placeholder="備註（選填）"
                    class="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm mb-4 focus:outline-none focus:border-[#d4b475]">
@@ -231,4 +241,215 @@
                 <button onclick="closeModal('text-modal')" class="text-stone-400 hover:text-stone-700 text-3xl leading-none">&times;</button>
             </div>
             <div id="modal-text-content" class="text-stone-700 text-base whitespace-pre-line leading-relaxed min-h-[100px]"></div>
-            <div class="mt
+            <div class="mt-6 text-center">
+                <button onclick="closeModal('text-modal')" class="signup-btn px-8 py-2">關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        var liffId = "{{ liff_id }}";
+        var uid = "";
+        var curClass = { name: "", date: "" };
+
+        document.addEventListener("DOMContentLoaded", function() {
+            if (liffId && !liffId.includes("{{")) {
+                liff.init({ liffId: liffId })
+                    .then(() => {
+                        if (!liff.isLoggedIn()) {
+                            liff.login();
+                            return;
+                        }
+                        return liff.getProfile();
+                    })
+                    .then(profile => {
+                        if (profile) uid = profile.userId;
+                    })
+                    .catch(err => console.error("LIFF Error", err));
+            }
+
+            const imgContainer = document.getElementById("modal-img-container");
+            if (imgContainer) imgContainer.addEventListener("scroll", updateCounterOnScroll);
+        });
+
+        function closeLiffOrModal() {
+            if (window.liff && liff.isInClient()) {
+                liff.closeWindow();
+            } else {
+                history.back();
+            }
+        }
+
+        function switchTab(tab) {
+            const isInfo = tab === "info";
+            document.getElementById("infoMode").classList.toggle("hidden", !isInfo);
+            document.getElementById("myMode").classList.toggle("hidden", isInfo);
+            document.getElementById("tab-info").classList.toggle("active", isInfo);
+            document.getElementById("tab-my").classList.toggle("active", !isInfo);
+            if (!isInfo) loadMySignups();
+        }
+
+        function openSignupModal(name, date) {
+            curClass = { name: name, date: date };
+            document.getElementById("signup-title").innerText = name;
+            document.getElementById("signup-date").innerText = date ? `日期：${date}` : "";
+            document.getElementById("signup-lunch").value = "是";
+            document.getElementById("signup-dinner").value = "是";
+            document.getElementById("signup-note").value = "";
+            document.getElementById("signup-modal").classList.remove("hidden");
+        }
+
+        function submitSignup() {
+            const btn = document.getElementById("signup-submit-btn");
+            btn.disabled = true;
+            btn.innerText = "處理中...";
+
+            const lunch = document.getElementById("signup-lunch").value;
+            const dinner = document.getElementById("signup-dinner").value;
+
+            fetch("/api/register_class", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    user_id: uid,
+                    class_name: curClass.name,
+                    class_date: curClass.date,
+                    lunch: lunch,
+                    dinner: dinner,
+                    note: document.getElementById("signup-note").value
+                })
+            })
+            .then(r => r.json())
+            .then(res => {
+                alert(res.message || "已完成報名");
+                if (res.success) {
+                    closeModal("signup-modal");
+                    if (!document.getElementById("myMode").classList.contains("hidden")) {
+                        loadMySignups();
+                    }
+                }
+            })
+            .catch(() => alert("報名發生錯誤，請稍後再試"))
+            .finally(() => {
+                btn.disabled = false;
+                btn.innerText = "確認報名";
+            });
+        }
+
+        function loadMySignups() {
+            const container = document.getElementById("myMode");
+            container.innerHTML = '<div class="text-center text-stone-400 py-6">載入中...</div>';
+
+            fetch("/api/my_signups?user_id=" + encodeURIComponent(uid))
+                .then(r => r.json())
+                .then(list => {
+                    if (!list || list.length === 0) {
+                        container.innerHTML = '<div class="bg-white rounded-xl p-6 text-center text-stone-400">目前無報名紀錄</div>';
+                        return;
+                    }
+                    container.innerHTML = list.map(c => {
+                        const mealText = (c.lunch || c.dinner)
+                            ? `午餐：${c.lunch || "-"} / 晚餐：${c.dinner || "-"}`
+                            : (c.meal ? `用餐：${c.meal}` : "");
+                        return `
+                        <div class="bg-white rounded-xl p-4 shadow-sm border-l-4 border-[#8bc34a]">
+                            <div class="font-bold">${c.name}</div>
+                            <div class="text-sm text-[#8d6e63] mb-1">${c.date || ""}</div>
+                            ${mealText ? `<div class="text-xs text-stone-600 mb-3">${mealText}</div>` : '<div class="mb-2"></div>'}
+                            <button type="button" class="w-full py-2 rounded-lg bg-[#ffccbc] text-[#5d4037] font-bold text-sm cursor-pointer"
+                                    onclick="cancelSignup('${String(c.name).replace(/'/g, "\\'")}')">
+                                取消報名
+                            </button>
+                        </div>`;
+                    }).join("");
+                })
+                .catch(() => {
+                    container.innerHTML = '<div class="bg-white rounded-xl p-6 text-center text-stone-400">無法載入報名紀錄</div>';
+                });
+        }
+
+        function cancelSignup(name) {
+            if (!confirm("確定取消此班程報名？")) return;
+            fetch("/api/cancel_registration", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ user_id: uid, class_name: name })
+            })
+            .then(r => r.json())
+            .then(res => {
+                alert(res.message || "已取消報名");
+                loadMySignups();
+            });
+        }
+
+        function openLink(url) {
+            if (!url || url === "#" || url === "undefined") return;
+            if (window.liff && liff.isInClient()) {
+                liff.openWindow({ url: url, external: true });
+            } else {
+                window.open(url, "_blank");
+            }
+        }
+
+        function openPage(pageParam) {
+            if (!pageParam || pageParam === "#" || pageParam === "undefined") return;
+            if (pageParam.startsWith("http")) {
+                window.location.href = pageParam;
+            } else {
+                window.location.href = `?page=${pageParam}`;
+            }
+        }
+
+        function openImage(urlStr) {
+            if (!urlStr || urlStr === "#" || urlStr === "undefined") return;
+            const container = document.getElementById("modal-img-container");
+            const prevBtn = document.getElementById("prev-btn");
+            const nextBtn = document.getElementById("next-btn");
+            const counter = document.getElementById("img-counter");
+
+            container.innerHTML = "";
+            const urls = urlStr.split(",").map(u => u.trim()).filter(Boolean);
+
+            urls.forEach((url, index) => {
+                const div = document.createElement("div");
+                div.className = "snap-item";
+                div.innerHTML = `<img src="${url}" alt="Image ${index + 1}" referrerpolicy="no-referrer">`;
+                container.appendChild(div);
+            });
+
+            const multi = urls.length > 1;
+            prevBtn.classList.toggle("hidden", !multi);
+            nextBtn.classList.toggle("hidden", !multi);
+            counter.classList.toggle("hidden", !multi);
+            if (multi) counter.innerText = `1 / ${urls.length}`;
+
+            document.getElementById("image-modal").classList.remove("hidden");
+        }
+
+        function scrollGallery(direction) {
+            const container = document.getElementById("modal-img-container");
+            container.scrollBy({ left: direction * container.offsetWidth, behavior: "smooth" });
+        }
+
+        function updateCounterOnScroll() {
+            const container = document.getElementById("modal-img-container");
+            const total = container.children.length;
+            if (total > 1) {
+                const index = Math.round(container.scrollLeft / container.offsetWidth) + 1;
+                document.getElementById("img-counter").innerText = `${index} / ${total}`;
+            }
+        }
+
+        function openText(title, content) {
+            if (!content || content === "undefined") return;
+            document.getElementById("modal-text-title").innerText = title;
+            document.getElementById("modal-text-content").innerText = content;
+            document.getElementById("text-modal").classList.remove("hidden");
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add("hidden");
+        }
+    </script>
+</body>
+</html>
