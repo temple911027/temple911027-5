@@ -15,14 +15,13 @@
 </head>
 <body>
     <h3 style="border-bottom:2px solid #eee;padding-bottom:10px;">⚙️ 個人設定</h3>
-    
+
     <label>姓名 (唯讀)</label><input type="text" id="name" class="readonly" disabled>
     <label>組別 (唯讀)</label><input type="text" id="group" class="readonly" disabled>
-    
+
     <label>聯絡電話</label><input type="tel" id="phone" placeholder="班程報名自動帶入">
-    <label>用餐習慣</label><select id="meal"><option value="素食">素食</option><option value="葷食">葷食</option></select>
     <label>每月了愿目標</label><input type="number" id="goal">
-    
+
     <button onclick="save()">💾 儲存設定</button>
 
     <div id="adminZone" class="admin">
@@ -46,7 +45,6 @@
                         document.getElementById('name').value=d.name;
                         document.getElementById('group').value=d.group;
                         document.getElementById('phone').value=d.phone;
-                        document.getElementById('meal').value=d.meal;
                         document.getElementById('goal').value=d.goal;
                         if(["小組長","組長","管理員","區道務部"].includes(d.role)) document.getElementById('adminZone').style.display='block';
                     });
@@ -54,7 +52,7 @@
             });
         }
         function save(){
-            var d={user_id:uid, phone:document.getElementById('phone').value, meal:document.getElementById('meal').value, goal:document.getElementById('goal').value};
+            var d={user_id:uid, phone:document.getElementById('phone').value, goal:document.getElementById('goal').value};
             fetch('/api/profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)})
             .then(r=>r.json()).then(res=>alert(res.message));
         }
