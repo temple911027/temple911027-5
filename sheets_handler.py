@@ -139,7 +139,9 @@ def get_upcoming_classes():
             if len(r) >= 2:
                 try:
                     c_date = datetime.strptime(r[0], "%Y/%m/%d")
-                    if c_date >= today: res.append({"date": r[0], "name": r[1]})
+                    if c_date >= today:
+                        level = r[2].strip() if len(r) > 2 else ""
+                        res.append({"date": r[0], "name": r[1], "level": level})
                 except: continue
         return res
     except: return []
