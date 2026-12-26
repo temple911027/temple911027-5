@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>常見問題解答｜慧霖宮</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fcf8ef;color:#503726;font:1.25rem/1.6 "Microsoft JhengHei",sans-serif}
+main{max-width:42rem;margin:auto;padding:1rem}h1{font-size:1.75rem;margin:.5rem 0}h2{font-size:1.35rem}
+a,details{display:block;background:white;border:1px solid #dcc6a3;border-radius:14px;margin:.8rem 0;padding:1rem;color:inherit;text-decoration:none;overflow-wrap:anywhere}
+a{display:flex;align-items:center;gap:.9rem}a strong{flex:1;min-width:0}a span{color:#912a23;font-weight:bold}
+input,button{font:inherit;display:block;width:100%;padding:.6rem;border:1px solid #ae9879;border-radius:.6rem;margin:.3rem 0 1rem}
+button{background:#67452b;color:white;font-weight:bold}summary,button{cursor:pointer}button:disabled{opacity:.6}
+small{display:block;font-size:1.05rem;color:#705943}#status{color:#96281f}
+</style>
+<main>
+<h1>常見問題解答</h1>
+<p>點選問題即可開啟 PDF 文件。</p>
+{% if warning %}<p role="alert">{{ warning }}</p>{% elif not documents %}<p>目前尚無文件。</p>{% endif %}
+{% for doc in documents %}
+<a href="https://drive.google.com/file/d/{{ doc.id|urlencode }}/view" target="_blank" rel="noopener noreferrer">
+<strong>{{ doc.name|replace('.pdf','') }}<small>更新於 {{ doc.modifiedTime[:10] }}</small></strong><span>PDF ↗</span></a>
+{% endfor %}
+{% if upload_enabled %}
+<details><summary>管理者上傳 PDF</summary>
+<p>文件會公開供讀者閱覽。請勿上傳個資或內部文件。</p>
+<form id="upload" method="post">
+<label>問題或文件標題<input name="title" required maxlength="80" placeholder="例如：如何取消班程報名？"></label>
+<label>PDF 文件（最多 5 MB）<input name="pdf" type="file" accept=".pdf,application/pdf" required></label>
+<label>管理密碼<input id="key" type="password" autocomplete="off" required></label>
+<button>上傳並公開</button><p id="status" role="status"></p>
+</form></details>
+<script>
+const form=document.querySelector('#upload'), statusBox=document.querySelector('#status');
+form.onsubmit=async event=>{
+ event.preventDefault();
+ const button=form.querySelector('button'), key=document.querySelector('#key');
+ if(form.elements.pdf.files[0].size>5242880){statusBox.textContent='請選擇 5 MB 以內的 PDF。';return}
+ button.disabled=true;statusBox.textContent='上傳中，請稍候…';
+ try{
+  const r=await fetch('/api/faq/pdf',{method:'POST',headers:{'X-FAQ-Key':key.value},body:new FormData(form)});
+  const data=await r.json();statusBox.textContent=data.message;
+  if(r.ok){alert(data.message);location.reload()}
+ }catch{statusBox.textContent='未收到確認，請先查看文件清單再重試。'}
+ finally{key.value='';button.disabled=false}
+};
+</script>
+{% endif %}
+</main></html>
