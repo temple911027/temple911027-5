@@ -79,6 +79,33 @@
             object-fit: contain;
             display: block;
         }
+    
+        body { margin:0; font-size:1.25rem; line-height:1.55; overflow-wrap:anywhere }
+        body .container { width:100%; max-width:58rem; padding:1rem clamp(.75rem,3vw,1.5rem); margin:auto }
+        .header-bar h1, .course-panel h2, #signup-title { font-size:1.5rem; line-height:1.4 }
+        .header-bar > div { font-size:2rem; min-width:44px; text-align:center }
+        .tab-bar .tab-btn { color:#583b2e; padding:.8rem .2rem; font-size:clamp(1.125rem,5vw,1.375rem) }
+        .tab-btn.active { box-shadow:inset 0 -4px #80522f }
+        .btn-custom p, #myMode :is(span,p,button,div), #signup-modal :is(p,label,select,input,button) { font-size:1.25rem; line-height:1.5; color:#49372f }
+        #class-list { display:grid; gap:1rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr)) }
+        .course { --ink:#41464d; background:#eee; color:var(--ink); padding:1rem; border-radius:1rem; border:1px solid var(--ink); display:flex; flex-direction:column }
+        .course[data-level="低"] { background:#faebce; --ink:#66421e }
+        .course[data-level="中"] { background:#dceeff; --ink:#124d85 }
+        .course[data-level="高"] { background:#ffdfdf; --ink:#961d28 }
+        .course-meta { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.4rem; font-weight:700 }
+        .course-meta strong { border:2px solid; padding:.05rem .65rem; border-radius:2rem; font-size:1.125rem }
+        .course h3 { font-size:clamp(1.625rem,5vw,2rem); line-height:1.4; font-weight:700; margin:.75rem 0 1rem }
+        .course button { background:var(--ink); color:white; font-size:1.375rem; margin-top:auto; width:100%; min-height:54px }
+        #signup-modal > div, #text-modal > div { max-height:92vh; max-height:92dvh; overflow:auto; max-width:30rem; padding:clamp(.875rem,4vw,1.5rem) }
+        #signup-modal :is(input,select,button), #myMode button { min-height:50px }
+        #signup-modal input::placeholder { color:#665750; opacity:1 }
+        @media(max-width:600px) {
+            #grid-btn-container { grid-template-columns:repeat(2,minmax(0,1fr)) }
+            #myMode .flex { flex-wrap:wrap; gap:.5rem }
+            .header-bar { padding:.5rem .75rem }
+        }
+        @media(max-width:350px) { #grid-btn-container { grid-template-columns:1fr } }
+        @media(max-height:500px) { body .header-bar { position:static } }
     </style>
 </head>
 <body>
@@ -149,28 +176,25 @@
             {% endif %}
 
             <!-- 班程列表＋直接報名 -->
-            <div class="bg-white rounded-xl shadow-sm p-5 border-l-8 border-[#e6d0a5]">
+            <div class="course-panel">
                 <div class="flex items-center mb-4">
                     <span class="text-2xl mr-2">📢</span>
                     <h2 class="text-lg font-bold">班程列表與報名</h2>
                 </div>
 
-                <div id="class-list" class="space-y-4">
+                <div id="class-list">
                     {% if ssr_classes %}
                         {% for item in ssr_classes %}
-                            <div class="border-b border-[#f3ead8] pb-4 last:border-0 last:pb-0">
-                                <div class="flex justify-between items-baseline gap-2 mb-3">
-                                    <span class="text-[#8d6e63] font-bold text-base shrink-0">{{ item.date }}</span>
-                                    <span class="font-bold text-base text-right">{{ item.name }}</span>
+                            {% set level = item.level|default('')|trim %}
+                            <article class="course" data-level="{{ level if level in ['低','中','高'] else '' }}">
+                                <div class="course-meta">
+                                    <span>{{ item.date|e }}</span>
+                                    <strong>{{ level ~ '階' if level in ['低','中','高'] else '未分級' }}</strong>
                                 </div>
-                                <div class="flex justify-end">
-                                    <button type="button"
-                                            class="signup-btn text-sm"
-                                            onclick="openSignupModal('{{ item.name | replace('\'', '\\\'') }}', '{{ item.date | replace('\'', '\\\'') }}')">
-                                        立即報名
-                                    </button>
-                                </div>
-                            </div>
+                                <h3>{{ item.name|e }}</h3>
+                                <button type="button" class="signup-btn" data-name="{{ item.name|e }}" data-date="{{ item.date|e }}"
+                                        onclick="openSignupModal(this.dataset.name, this.dataset.date)">立即報名</button>
+                            </article>
                         {% endfor %}
                     {% else %}
                         <p class="text-center text-stone-400 py-3">目前沒有即將到來的班程。</p>
@@ -212,7 +236,7 @@
                     </select>
                 </div>
             </div>
-            <input type="text" id="signup-note" placeholder="備註（選填）"
+            <input type="text" id="signup-note" aria-label="備註（是否不用餐）" placeholder="備註（是否不用餐）"
                    class="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm mb-4 focus:outline-none focus:border-[#d4b475]">
             <button id="signup-submit-btn" type="button" class="signup-btn w-full py-2.5 mb-2" onclick="submitSignup()">確認報名</button>
             <button type="button" class="w-full py-2 rounded-lg bg-stone-200 text-stone-600 font-bold text-sm cursor-pointer" onclick="closeModal('signup-modal')">取消</button>
@@ -245,12 +269,12 @@
     </div>
 
     <script>
-        var liffId = "{{ liff_id }}";
+        var liffId = {{ liff_id|default("", true)|tojson }};
         var uid = "";
         var curClass = { name: "", date: "" };
 
         document.addEventListener("DOMContentLoaded", function() {
-            if (liffId && !liffId.includes("{{")) {
+            if (liffId && window.liff) {
                 liff.init({ liffId: liffId })
                     .then(() => {
                         if (!liff.isLoggedIn()) {
